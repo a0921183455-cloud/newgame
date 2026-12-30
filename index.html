@@ -63,7 +63,7 @@ for(const[n,h,d,a,b]of[
 ['炎獄王庭',[0,55,16],'lava',['hellh','獄炎犬','wolf','#ff5a20'],['hellk','獄卒','man','#b02020']],
 ['天界遺跡',[55,30,36],'rock',['relic','遺跡守衛','man','#d0c090'],['spirit','古神殘魂','ghost','#fff0a0']],
 ['永恆盡頭',[285,40,10],'grave',['endb','終焉獸','wolf','#d050ff'],['endw','終焉使徒','ghost','#ff90e0']]]){
- const i=MAPS.length-1,avg=5+i*10;for(const m of[a,b])K(m[0],m[1],avg,m[2],m[3]);MAPS.push({n,h,d,avg,lv:i?avg:1,m:[a[0],b[0]]})}
+ const i=MAPS.length-1,avg=5+i*10;for(const m of[a,b])K(m[0],m[1],avg,m[2],m[3]);MAPS.push({n,h,d,avg,lv:Math.max(1,avg-15),m:[a[0],b[0]]})}
 [['哥布林巢穴','king','哥布林王','man','#6f9a3a'],['地下墓穴','lich','墓穴巫妖','ghost','#b8e8d0'],['黑龍巢穴','dragon','黑龍 瓦爾格','dragon','#3b2340'],['寒冰王座','frost','霜之女王','ghost','#bfe8ff'],['法老陵寢','pharaoh','不死法老','man','#e8c860'],['海淵祭壇','kraken','深海魔蛛','spider','#1a6878'],['泰坦熔爐','titan','鍛爐泰坦','man','#d87838'],['雷龍之巔','wyrm','雷龍','dragon','#2a4a9a'],['魔王殿','overlord','深淵魔王','man','#a81838'],['創世祭壇','god','墮落之神','dragon','#c8a848'],['隕星核心','meteor','隕星古龍','dragon','#384888'],['萬毒巢','broodm','萬毒母蛛','spider','#3a7810'],['血月王座','count','血月親王','man','#d02040'],['虛無裂口','devour','噬界者','ghost','#e040e0'],['始祖龍殿','origin','始祖龍神','dragon','#e8d8a0'],['天穹聖座','arch','熾天使長','ghost','#fff4c0'],['冰獄王座','fking','冰獄君王','man','#60b0ff'],['炎獄龍穴','hdragon','炎獄魔龍','dragon','#d83818'],['古神陵墓','oldgod','甦醒古神','ghost','#e0c860'],['終焉之座','endgod','終焉龍帝','dragon','#8828c8']].forEach(([n,id,bn,sh,c],i)=>{const avg=(i+1)*10,m=MAPS[i+1];K(id,bn,avg,sh,c,1,'#402040');DUN.push({n,avg,lv:Math.max(1,avg-10),h:[m.h[0],m.h[1],13],d:m.d,m:m.m,b:id})});
 const zone=()=>dun<0?MAPS[map]:DUN[dun],houses=[];
 // 職業：進化名稱、射程、攻擊、生命、技能。日後在名稱與 TIER 後面加值即可再進化
@@ -123,7 +123,7 @@ function row(q,again){const[id,n,k,need,xp,gold,lv]=q,c=S.q[id];
  return[`回報：${n}（${xp}經驗 ${gold}金）`,()=>{delete S.q[id];MAIN.includes(q)?S.main++:S.done.push(id);S.gold+=gold;S.pot+=2;if(DAILY.includes(q)&&R()<.2)give(item(rslot(),roll('box'),S.lv,7));gain(xp);save();again()}]}
 function chief(){const q=MAIN[S.main];open('村長 艾德溫',`<p>${q?'孩子，村子需要你。':'你已完成所有主線，傳說將永遠流傳。'}</p>`,[...(q?[row(q,chief)]:[]),back])}
 function board(){daily();open('任務公告板','<p>每日任務，午夜重置。回報另送藥水 2 瓶</p>',[...DAILY.filter(q=>!S.done.includes(q[0])).map(q=>row(q,board)),back])}
-function travel(){open('傳送師 莉亞',`<p>你目前 ${S.lv} 級。地圖需達到怪物平均等級（翠風原 1 級可進）</p>`,[back,...MAPS.map((m,i)=>[i?`${m.n}　怪${m.avg}級／需${m.lv}級`:m.n,()=>S.lv<m.lv?say('等級不足'):enter(i)])])}
+function travel(){open('傳送師 莉亞',`<p>你目前 ${S.lv} 級。怪物平均等級減 15 即可進入地圖</p>`,[back,...MAPS.map((m,i)=>[i?`${m.n}　怪${m.avg}級／需${m.lv}級`:m.n,()=>S.lv<m.lv?say('等級不足'):enter(i)])])}
 function dungeon(){open('副本守門人','<p>點副本查看掉落與機率</p>',[back,...DUN.map((d,i)=>[`${S.lv<d.lv?'🔒 ':''}${d.n}　需${d.lv}級　剩${left(i)}次`,()=>info(i)])])}
 function info(i){const d=DUN[i],l=d.avg,v=DV(i),m=['魔晶×3 100%','初階祝福石 40%',...(l>=30?['龍鱗×1～3 100%','中階祝福石 25%']:[]),...(l>=60?['星辰砂×1～2 100%']:[]),...(l>=70?['高階祝福石 15%']:[]),...(l>=100?['創世精華 30%']:[])];
  open(d.n,`<p>首領 ${KIND[d.b][0]}（${l}級）｜3 波全通才給獎勵</p><p><b>裝備必掉 2 件</b><br>1. ${SER[v][0]}系（${SER[v][1]}）：${Object.values(NAMES).map(x=>x[v]).join('、')}<br>2. 旅人系${l>=30?' 60%／獵魔系 40%':''}<br>九個部位機率各約 11.1%</p><p>品質：${odds('boss'+Math.min(5,i/3|0))}</p><p><b>素材</b>：${m.join('、')}、黑鐵×5</p><p>寵物蛋 15%</p>`,[[left(i)>0?`進入副本（今日剩 ${left(i)} 次）`:'今日次數已用完（00:00 重置）',()=>S.lv<d.lv?say('等級不足'):left(i)>0&&enter(0,i)],['返回',dungeon]])}
@@ -140,7 +140,7 @@ const worn=it=>`<b style="color:${RAR[it.r][1]}">${it.n}</b><br>${RAR[it.r][0]}�
 function wear(i){const it=S.bag[i];if(S.lv<it.lv){say(`需要 ${it.lv} 級`);return false}const o=S.eq[it.t];S.bag.splice(i,1);if(o)S.bag.push(o);S.eq[it.t]=it;stats();save();return true}
 function doff(t){const it=S.eq[t];if(!it)return false;if(S.bag.length>=BAG){say('背包已滿');return false}delete S.eq[t];S.bag.push(it);stats();save();return true}
 let pick=null;
-function bag(){open('背包與裝備',`<div id="bg"><div><p><b>${S.name||''}</b></p><div id="doll"><canvas id="me" width="200" height="220"></canvas></div><p id="stat">${title()} ${S.lv}級<br>攻擊 ${P.dmg}　防禦 ${Math.round(P.def)}<br>生命 ${P.max}　暴擊 ${Math.round(P.crit*100)}%</p></div><div><div id="tabs"></div><div id="grid"></div><div id="info"></div></div></div><p id="note"></p>`,[['✕ 關閉',close],['改名',naming],['一鍵最佳裝備',()=>{for(const t in SLOT){let b=-1;S.bag.forEach((it,i)=>{if(it.t==t&&it.lv<=S.lv&&eff(it)>(b<0?eff(S.eq[t]):eff(S.bag[b])))b=i});if(b>=0)wear(b)}pick=null;bag()}],['整理',()=>{S.bag.sort((a,b)=>b.r-a.r||eff(b)-eff(a));save();bag()}],['賣出全部普通裝',()=>{S.bag=S.bag.filter(it=>it.r||it.e||!(S.gold+=sell(it)));pick=null;save();bag()}]]);
+function bag(){open('背包與裝備',`<div id="bg"><div><p><b>${S.name||''}</b></p><div id="doll"><canvas id="me" width="200" height="220"></canvas></div><p id="stat">${title()} ${S.lv}級<br>攻擊 ${P.dmg}　防禦 ${Math.round(P.def)}<br>生命 ${P.max}　暴擊 ${Math.round(P.crit*100)}%</p></div><div><div id="tabs"></div><div id="grid"></div><div id="info"></div></div></div><p id="live" style="color:#8fff8f;margin:4px"></p><p id="note"></p>`,[['✕ 關閉',close],['改名',naming],['一鍵最佳裝備',()=>{for(const t in SLOT){let b=-1;S.bag.forEach((it,i)=>{if(it.t==t&&it.lv<=S.lv&&eff(it)>(b<0?eff(S.eq[t]):eff(S.bag[b])))b=i});if(b>=0)wear(b)}pick=null;bag()}],['整理',()=>{S.bag.sort((a,b)=>b.r-a.r||eff(b)-eff(a));save();bag()}],['賣出全部普通裝',()=>{S.bag=S.bag.filter(it=>it.r||it.e||!(S.gold+=sell(it)));pick=null;save();bag()}]]);
  ui.firstChild.classList.add('wide');
  const done=ok=>{if(ok){pick=null;bag()}else $('#note').textContent=msg};
  const info=(h,acts=[])=>{const I=$('#info');I.innerHTML=h+'<br>';for(const[t,fn]of acts){const b=document.createElement('button');b.textContent=t;b.onclick=fn;I.append(b)}};
@@ -154,7 +154,7 @@ function bag(){open('背包與裝備',`<div id="bg"><div><p><b>${S.name||''}</b>
   for(const k in USE)if(S.use[k])add(cell(`${USE[k][1]}<small>${S.use[k]}</small>`,'#776',USE[k][0],()=>info(`${USE[k][0]}：${USE[k][4]}`,[['使用',()=>{use(k);bag();$('#note').textContent=msg}]])))}
  S.bag.forEach(it=>{const c={w:'w',n:'acc',r:'acc'}[it.t]||'def';if(tab!='all'&&tab!=c&&tab!=it.t)return;const b=cell(`${SLOT[it.t][1]}<small>${it.e?'+'+it.e:it.lv+'級'}</small>`,RAR[it.r][1],it.n,()=>showBag(it));b.ondblclick=()=>done(wear(S.bag.indexOf(it)));if(it==pick)b.classList.add('on');add(b)});
  while(used++<40)add(cell('','#3a3020','空格',null));
- if(pick&&S.bag.includes(pick))showBag(pick);else info('<small>點一下看內容；點兩下直接裝上或卸下</small>');portrait()}
+ if(pick&&S.bag.includes(pick))showBag(pick);else info('<small>點一下看內容；點兩下直接裝上或卸下</small>');$('#live').dataset&&($('#live').dataset.n=S.bag.length);portrait()}
 function guide(p='入門'){const pages={
  入門:['1. 找村長接主線任務，公告板接每日任務','2. 傳送師帶你去野外打怪升級','3. 10 級轉職、30 級領寵物','4. 打副本拿好裝備，鐵匠強化與合成'],
  操作:['右鍵：移動、攻擊、對話（手機點一下）','<b>掛機</b>：開啟自動戰鬥後，切到別的分頁也會繼續；離開最多補算 4 小時，關閉網頁就停止','Q W E：2、4、6 級解鎖　T：40 級','R 紅色藥水　D 藍色藥水　F 自動戰鬥　B 背包　S 停止','加速等其他道具在背包「道具」分頁使用'],
@@ -166,7 +166,7 @@ function guide(p='入門'){const pages={
  素材:['素材在背包「全部／道具」查看','黑鐵：野怪 20%、首領 5 個',...Object.values(MAT2).map(m=>`${m[1]} ${m[0]}：${m[2]}`),'副本要全部通關才拿得到素材'],
  寵物:['30 級找寵物訓練師免費領一隻',...Object.values(PET).map(x=>`<b>${x[0]}</b>：${x[4]}`),`寵物蛋品質：${odds('egg')}`,'蛋可在商店買，首領 15% 掉落','升級：打怪或餵靈糧，上限＝人物等級−30（最低 1）','進化 3 次：幼年→成長→完全→神獸，每次傷害 +35%',...EVO.map((e,i)=>`${STAGE[i+1]}期：寵物${e[0]}級、${e[1]}金、${Object.entries(e[2]).map(([k,n])=>mname(k)+n).join('、')}`),'重複：品質較高就升品質，否則變成經驗'],
  商店:['紅色藥水 25 金','藍色藥水 20 金',...['box','feed','feed2','feed3','feed4','feed5','egg'].map(k=>`${USE[k][0]}（${USE[k][2]}級）：${USE[k][4]}`),'祝福石與打造素材不販售'],
- 地圖:['地圖進入等級＝怪物平均等級（翠風原 1 級）；副本＝平均等級−10',...MAPS.slice(1).map(m=>`${m.n}：需 ${m.lv} 級，${m.m.map(k=>KIND[k][0]).join('、')}（${m.avg}級）`)],
+ 地圖:['地圖進入等級＝怪物平均等級−15；副本＝平均等級−10',...MAPS.slice(1).map(m=>`${m.n}：需 ${m.lv} 級，${m.m.map(k=>KIND[k][0]).join('、')}（${m.avg}級）`)],
  副本:['共 3 波，全部通關才有經驗、金幣、裝備','每個副本每天各 3 次，進場就算 1 次，00:00 重置',...DUN.map((d,i)=>`<b>${d.n}</b>：需 ${d.lv} 級，首領 ${KIND[d.b][0]}（${d.avg}級）<br><small>${odds('boss'+Math.min(5,i/3|0))}</small>`)],
  日常:['<b>每日 00:00 刷新</b>（依你裝置的時間）：簽到、每日任務、副本次數','<b>簽到</b>：每天 1 次，漏簽不累進；從起算日滿 30 天重置','一般日：金幣（天數×30）、紅色藥水 1','第 7、14、21、28 天：黑鐵 8、紅色藥水 5、聖契系裝備 1 件','第 30 天：史詩聖契武器','<b>每日任務</b>：回報另送紅色藥水 2，20% 機率得聖契系裝備','<b>副本</b>：每個副本每天 3 次分開計算，進場就扣次數，通關才有獎勵','<b>死亡</b>：扣本級目前經驗 5%，物品保留','等級上限 200'],
  存檔:['進度自動存在這台裝置的這個瀏覽器','遊戲在同一個網址更新，進度會保留','清除瀏覽資料、換手機或換瀏覽器、換新網址，進度不會自動跟過去','請定期按「備份」複製備份碼，需要時貼上匯入','背包裡的「改名」可以更換角色名稱']};
@@ -228,7 +228,7 @@ function hurt(m,d){if(m.dead)return;const cr=R()<P.crit;d=Math.round(d*(KIND[m.k
  for(let i=6;i--;)fx.push({x:m.x,y:m.y,c:'#c4362c',vx:R()*160-80,vy:R()*160-80,l:.4});
  if(m.hp>0)return;const k=KIND[m.k],boss=k[10],lv=k[9],inD=dun>=0;m.dead=inD?1e9:12;
  for(const q of[...MAIN,...DAILY])if(q[2]==m.k&&S.q[q[0]]!=null)S.q[q[0]]=Math.min(q[3],S.q[q[0]]+1);
- const w=inD?pend:{xp:0,gold:0,ore:0,mat:{},items:[]};w.xp+=k[5];w.gold+=Math.round(3+lv*.6)*(boss?10:1);const M=(k,n,p)=>{if(R()<p)w.mat[k]=(w.mat[k]||0)+n};if(boss){M('crystal',3,1);M('b1',1,.4);if(lv>=30){M('scale',1+(R()*3|0),1);M('b2',1,.25)}if(lv>=60)M('dust',1+(R()*2|0),1);if(lv>=70)M('b3',1,.15);if(lv>=100)M('core',1,.3)}else if(lv>=10)M('crystal',1,.08);if(R()<(boss?1:.2))w.ore+=boss?5:1;
+ const w=inD?pend:{xp:0,gold:0,ore:0,mat:{},items:[]};w.xp+=k[5];w.gold+=Math.round(1+lv*.2)*(boss?10:1);const M=(k,n,p)=>{if(R()<p)w.mat[k]=(w.mat[k]||0)+n};if(boss){M('crystal',3,1);M('b1',1,.4);if(lv>=30){M('scale',1+(R()*3|0),1);M('b2',1,.25)}if(lv>=60)M('dust',1+(R()*2|0),1);if(lv>=70)M('b3',1,.15);if(lv>=100)M('core',1,.3)}else if(lv>=10)M('crystal',1,.08);if(R()<(boss?1:.2))w.ore+=boss?5:1;
  const il=Math.max(1,Math.min(lv,S.lv+5)),ts=Object.keys(SLOT),r=R();
  
  if(boss)w.items.push(gear('boss'+Math.min(5,dun/3|0),il,DV(dun)),gear('boss'+Math.min(5,dun/3|0),il,fv(lv)));else if(r<.07)w.items.push(gear('field',il,fv(lv)));
@@ -347,6 +347,6 @@ let stamp=Date.now(),debt=0;
 function tick(){const now=Date.now(),t=(now-stamp)/1000;stamp=now;if(!auto||paused){debt=0;return update(Math.min(.033,t))}
  debt=Math.min(14400,debt+t);for(let i=0;debt>.001&&i<6000;i++){const d=Math.min(.05,debt);update(d);debt-=d;if(paused||!auto)debt=0}}
 setInterval(()=>{if(document.hidden)tick()},1000);
-function loop(){tick();draw();if(S)for(const s of SK){const c=P.cd[s.k],t=S.lv<s.lv?`🔒 ${s.lv}級`:c>0?c.toFixed(1):s.k=='r'?`紅水 ${S.pot}`:s.k=='d'?`藍水 ${S.mpot}`:`${s.k.toUpperCase()} ${s.n}`;if(s.b.textContent!=t)s.b.textContent=t}portrait();requestAnimationFrame(loop)}
+function loop(){tick();draw();if(S)for(const s of SK){const c=P.cd[s.k],t=S.lv<s.lv?`🔒 ${s.lv}級`:c>0?c.toFixed(1):s.k=='r'?`紅水 ${S.pot}`:s.k=='d'?`藍水 ${S.mpot}`:`${s.k.toUpperCase()} ${s.n}`;if(s.b.textContent!=t)s.b.textContent=t}portrait();const L=$('#live');if(L&&S&&L.dataset.n!=null&&+L.dataset.n!=S.bag.length)bag();else if(L&&S)L.textContent=(auto&&(map>0||dun>=0)?'⚔ 自動刷怪中':'目前沒有在自動刷怪（到野外按 F 開啟）')+`｜經驗 ${S.xp}｜金幣 ${S.gold}｜裝備 ${S.bag.length}件`;requestAnimationFrame(loop)}
 setInterval(save,5000);login();requestAnimationFrame(loop);
 </script></body></html>
