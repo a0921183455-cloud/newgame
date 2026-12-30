@@ -157,7 +157,7 @@ function bag(){open('背包與裝備',`<div id="bg"><div><p><b>${S.name||''}</b>
  if(pick&&S.bag.includes(pick))showBag(pick);else info('<small>點一下看內容；點兩下直接裝上或卸下</small>');portrait()}
 function guide(p='入門'){const pages={
  入門:['1. 找村長接主線任務，公告板接每日任務','2. 傳送師帶你去野外打怪升級','3. 10 級轉職、30 級領寵物','4. 打副本拿好裝備，鐵匠強化與合成'],
- 操作:['右鍵：移動、攻擊、對話（手機點一下）','Q W E：2、4、6 級解鎖　T：40 級','R 紅色藥水　D 藍色藥水　F 自動戰鬥　B 背包　S 停止','加速等其他道具在背包「道具」分頁使用'],
+ 操作:['右鍵：移動、攻擊、對話（手機點一下）','<b>掛機</b>：開啟自動戰鬥後，切到別的分頁也會繼續；離開最多補算 4 小時，關閉網頁就停止','Q W E：2、4、6 級解鎖　T：40 級','R 紅色藥水　D 藍色藥水　F 自動戰鬥　B 背包　S 停止','加速等其他道具在背包「道具」分頁使用'],
  戰鬥:['暴擊造成 2 倍傷害','Q 單體 3 倍；W 回復 40% 生命；E 範圍 2.2 倍；T 大範圍 5 倍','紅色藥水回復 30% 生命；藍色藥水回復 30% 魔力（D 鍵）','村莊與地圖入口是安全區','死亡扣本級 5% 經驗，物品保留'],
  職業:['10 級找轉職導師，選定不可更改。10／40／70／100／130／160 級進化，每次攻擊與生命提升',...Object.values(JOB).slice(1).map(j=>`<b>${j.n.join(' → ')}</b><br>　${j.d}；技能：${j.sk.join('、')}`)],
  裝備:[`9 個部位（翅膀穿上後移動速度 +15%，並增加生命與防禦）：${Object.values(SLOT).map(x=>x[0]).join('、')}`,`7 階品質：${RAR.map((r,i)=>`<span style="color:${r[1]}">${r[0]}×${MULT[i]}</span>`).join(' ')}`,`野怪 7% 掉 1 件：${odds('field')}`,'副本首領必掉 2 件，品質依副本難度（見「副本」分頁）',`裝備寶箱：${odds('box')}`,'神話：只有第 10 個以後的副本會掉，或用升品；創世只能升品','裝備寶箱的傳說需人物 60 級以上','8 系列效果可疊加，品質越高效果越強',`背包上限 ${BAG} 件`],
@@ -172,7 +172,7 @@ function guide(p='入門'){const pages={
  存檔:['進度自動存在這台裝置的這個瀏覽器','遊戲在同一個網址更新，進度會保留','清除瀏覽資料、換手機或換瀏覽器、換新網址，進度不會自動跟過去','請定期按「備份」複製備份碼，需要時貼上匯入','背包裡的「改名」可以更換角色名稱']};
  open('遊戲大全',`<p style="text-align:left">${pages[p].join('<br>')}</p>`,[...Object.keys(pages).map(k=>[k,()=>guide(k)]),back])}
 function quests(){const l=[...MAIN,...DAILY].filter(q=>S.q[q[0]]!=null);open('任務日誌',l.map(q=>`<p>${q[1]}：${KIND[q[2]][0]} ${S.q[q[0]]}/${q[3]}</p>`).join('')||'<p>找村長或公告板接任務</p>',[back])}
-function backup(){open('存檔備份',`<p>換裝置時貼上備份碼即可還原</p><input id="code" value="${btoa(unescape(encodeURIComponent(JSON.stringify(S))))}">`,[['匯入上面的備份碼',()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob($('#code').value.trim()))));if(!o.lv)throw 0;S=db[user].v2=o;upgrade();stats();save();enter(0)}catch(e){say('備份碼無效')}}],back])}
+function backup(){open('存檔備份',`<p>這是你目前的備份碼（複製保存）</p><input readonly onfocus="this.select()" value="${btoa(unescape(encodeURIComponent(JSON.stringify(S))))}"><p>要還原，請貼在下面空格</p><input id="code" placeholder="在這裡貼上備份碼"><p id="er"></p>`,[['匯入上面的備份碼',()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob($('#code').value.replace(/[^A-Za-z0-9+\/=]/g,'')))));if(!o.lv)throw 0;S=db[user].v2=o;upgrade();stats();save();enter(0)}catch(e){$('#er').textContent=`備份碼無效（收到 ${$('#code').value.length} 個字），請整串重新複製`}}],back])}
 const left=i=>{if(S.dc?.date!=today())S.dc={date:today(),n:{}};return 3-(S.dc.n[i]||0)};
 function enter(m,d=-1){if(d>=0){if(left(d)<=0)return say('今天這個副本的 3 次已用完');S.dc.n[d]=(S.dc.n[d]||0)+1;save()}map=m;dun=d;wave=0;pend={xp:0,gold:0,ore:0,mat:{},items:[]};const z=zone();P.x=P.y=250;P.to=P.target=P.talk=null;fx=[];
  npc.length=deco.length=houses.length=0;const N=(n,x,y,c,f)=>npc.push({n,x,y,c,f});
@@ -343,6 +343,10 @@ function draw(){const p=P||{x:250,y:250};cam={x:p.x-p.y,y:(p.x+p.y)/2};g.fillSty
  g.fillStyle='#000a';g.fillRect(135,VH-16,VW-270,10);g.fillStyle='#d4a73c';g.fillRect(135,VH-16,(VW-270)*S.xp/(need(S.lv)),10);text(`${title()} ${S.lv}級　金幣 ${S.gold}`,VW/2,VH-24);
  text(zone().n,100,28,'#ffd97a',18);[...MAIN,...DAILY].filter(q=>S.q[q[0]]!=null).slice(0,4).forEach((q,i)=>text(`${q[1]} ${S.q[q[0]]}/${q[3]}`,VW-110,168+i*20,S.q[q[0]]>=q[3]?'#8fff8f':'#e9dcb8',13));
  g.fillStyle='#000a';g.fillRect(VW-118,42,104,104);const dot=(o,c)=>{g.fillStyle=c;g.fillRect(VW-116+o.x/12-2,44+o.y/12-2,4,4)};for(const m of mobs)if(!m.dead)dot(m,m.k=='dragon'?'#f0f':'#c55');npc.forEach(n=>dot(n,'#ffd97a'));dot(P,'#6f6')}
-let last=0;function loop(n){const dt=Math.min(.033,(n-last)/1000);last=n;update(dt);draw();if(S)for(const s of SK){const c=P.cd[s.k],t=S.lv<s.lv?`🔒 ${s.lv}級`:c>0?c.toFixed(1):s.k=='r'?`紅水 ${S.pot}`:s.k=='d'?`藍水 ${S.mpot}`:`${s.k.toUpperCase()} ${s.n}`;if(s.b.textContent!=t)s.b.textContent=t}portrait();requestAnimationFrame(loop)}
+let stamp=Date.now(),debt=0;
+function tick(){const now=Date.now(),t=(now-stamp)/1000;stamp=now;if(!auto||paused){debt=0;return update(Math.min(.033,t))}
+ debt=Math.min(14400,debt+t);for(let i=0;debt>.001&&i<6000;i++){const d=Math.min(.05,debt);update(d);debt-=d;if(paused||!auto)debt=0}}
+setInterval(()=>{if(document.hidden)tick()},1000);
+function loop(){tick();draw();if(S)for(const s of SK){const c=P.cd[s.k],t=S.lv<s.lv?`🔒 ${s.lv}級`:c>0?c.toFixed(1):s.k=='r'?`紅水 ${S.pot}`:s.k=='d'?`藍水 ${S.mpot}`:`${s.k.toUpperCase()} ${s.n}`;if(s.b.textContent!=t)s.b.textContent=t}portrait();requestAnimationFrame(loop)}
 setInterval(save,5000);login();requestAnimationFrame(loop);
 </script></body></html>
