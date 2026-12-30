@@ -184,7 +184,7 @@ function enter(m,d=-1){if(d>=0){if(left(d)<=0)return say('今天這個副本的 
 const SK=[{k:'q',n:'重斬',lv:2,cd:4,mp:10},{k:'w',n:'聖光治癒',lv:4,cd:10,mp:25},{k:'e',n:'龍焰波',lv:6,cd:8,mp:30},{k:'r',n:'藥水',lv:1,cd:2,mp:0},{k:'t',n:'奧義',lv:40,cd:20,mp:60},{k:'d',n:'魔力藥水',lv:1,cd:2,mp:0}];
 let VW=960,VH=600;function fit(){const tall=innerWidth<innerHeight&&innerWidth<700;VW=tall?540:960;VH=tall?780:600;if(cv.width!=VW){cv.width=VW;cv.height=VH}}fit();addEventListener('resize',fit);
 const iso=(x,y)=>[x-y-cam.x+VW/2,(x+y)/2-cam.y+VH/2];
-function open(title,html,acts){ui.className='';paused=true;hold=false;ui.style.display='grid';ui.innerHTML=`<div class="box"><h2>${title}</h2>${html}<div id="a"></div></div>`;
+function open(title,html,acts){ui.className='';paused=!/^(背包與裝備|遊戲大全|任務日誌)$/.test(title);hold=false;ui.style.display='grid';ui.innerHTML=`<div class="box"><h2>${title}</h2>${html}<div id="a"></div></div>`;
  for(const[t,f]of acts){const b=document.createElement('button');b.innerHTML=t;b.onclick=f;$('#a').append(b)}}
 const close=()=>{paused=false;ui.style.display='none';save()};
 function naming(){open('為角色取名',`<p>最多 10 個字</p><input id="nm" maxlength="10" value="${S.name||''}"><p id="er"></p>`,[['確定',()=>{const v=$('#nm').value.replace(/[<>&"'`]/g,'').trim();if(!v)return $('#er').textContent='請輸入名稱';S.name=v;save();close();say(`歡迎，${v}`)}],...(S.name?[['取消',close]]:[])])}
@@ -249,7 +249,7 @@ function order(e){const r=cv.getBoundingClientRect(),sx=(e.clientX-r.left)*VW/r.
 cv.oncontextmenu=e=>e.preventDefault();
 cv.onpointerdown=e=>{if(paused||(e.pointerType=='mouse'&&e.button!=2))return;hold=true;cv.setPointerCapture(e.pointerId);order(e)};
 cv.onpointermove=e=>{if(hold&&!P.target&&!P.talk)order(e)};cv.onpointerup=cv.onpointercancel=()=>hold=false;
-onkeydown=e=>{if(e.key=='Escape'&&S?.name&&paused)return close();if(e.target?.tagName=='INPUT'||paused||e.repeat)return;const k=e.key.toLowerCase(),s=SK.find(s=>s.k==k);if(s)cast(s);if(k=='f')auto=!auto;if(k=='b')bag();if(k=='s')auto=false,P.to=P.target=P.talk=null};
+onkeydown=e=>{if(e.key=='Escape'&&S?.name&&(paused||ui.style.display=='grid'))return close();if(e.target?.tagName=='INPUT'||paused||e.repeat)return;const k=e.key.toLowerCase(),s=SK.find(s=>s.k==k);if(s)cast(s);if(k=='f')auto=!auto;if(k=='b')bag();if(k=='s')auto=false,P.to=P.target=P.talk=null};
 for(const s of SK){const b=document.createElement('button');b.onclick=()=>cast(s);s.b=b;$('#bar').append(b)}
 let auto=false;
 for(const[n,f]of[['背包 B',()=>bag()],['任務',()=>quests()],['大全',()=>guide()],['寵物',()=>keeper()],['自動 F',()=>auto=!auto],['備份',()=>backup()]]){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{if(S&&!paused)f();};if(n[0]=='自')setInterval(()=>b.textContent=auto?'⚔ 自動中':n,200);$('#bar').append(b)}
