@@ -152,6 +152,9 @@ function bulk(){const top=ui.firstChild?.scrollTop||0,chosen=S.bag.filter(it=>so
  btn('#pickq','全部取消',()=>{sold.clear();bulk()});
  for(const it of[...S.bag].sort((a,b)=>a.r-b.r||a.lv-b.lv))btn('#list',`${sold.has(it)?'☑':'☐'} ${SLOT[it.t][1]} <span style="color:${RAR[it.r][1]}">${it.e?'+'+it.e+' ':''}${it.n}</span>　${sell(it)} 金`,()=>{sold.has(it)?sold.delete(it):sold.add(it);bulk()});
  if(ui.firstChild)ui.firstChild.scrollTop=top}
+function openBoxes(n){n=Math.min(n,S.use.box||0,BAG-S.bag.length);if(n<1){$('#note').textContent=S.use.box?'背包已滿，請先賣出裝備':'沒有裝備寶箱了';return}
+ const got=[];for(let i=0;i<n;i++)got.push(gear('box',S.lv,3));S.use.box-=n;S.bag.push(...got);save();
+ open('開箱結果',`<p>開了 ${n} 個：${RAR.map((r,i)=>{const c=got.filter(it=>it.r==i).length;return c?`<span style="color:${r[1]}">${r[0]}×${c}</span>`:''}).filter(Boolean).join('　')}</p><p>${got.sort((a,b)=>b.r-a.r).map(it=>`${SLOT[it.t][1]} <span style="color:${RAR[it.r][1]}">${it.n}</span>`).join('<br>')}</p><p id="note">剩餘寶箱 ${S.use.box}</p>`,[['再開 10 個',()=>openBoxes(10)],['批量賣出',()=>{sold.clear();bulk()}],['返回背包',bag]])}
 function bag(){open('背包與裝備',`<div id="bg"><div><p><b>${S.name||''}</b></p><div id="doll"><canvas id="me" width="200" height="220"></canvas></div><p id="stat">${title()} ${S.lv}級<br>攻擊 ${P.dmg}　防禦 ${Math.round(P.def)}<br>生命 ${P.max}　暴擊 ${Math.round(P.crit*100)}%</p></div><div><div id="tabs"></div><div id="grid"></div><div id="info"></div></div></div><p id="live" style="color:#8fff8f;margin:4px"></p><p id="note"></p>`,[['✕ 關閉',close],['改名',naming],['一鍵最佳裝備',()=>{for(const t in SLOT){let b=-1;S.bag.forEach((it,i)=>{if(it.t==t&&it.lv<=S.lv&&eff(it)>(b<0?eff(S.eq[t]):eff(S.bag[b])))b=i});if(b>=0)wear(b)}pick=null;bag()}],['整理',()=>{S.bag.sort((a,b)=>b.r-a.r||eff(b)-eff(a));save();bag()}],['批量賣出',()=>{sold.clear();bulk()}]]);
  ui.firstChild.classList.add('wide');
  const done=ok=>{if(ok){pick=null;bag()}else $('#note').textContent=msg};
@@ -163,7 +166,7 @@ function bag(){open('背包與裝備',`<div id="bg"><div><p><b>${S.name||''}</b>
  const G=$('#grid');let used=0;const add=(b)=>{G.append(b);used++};
  if(tab=='all'||tab=='use'){for(const[ic,n,q]of[['🧪','紅色藥水',S.pot],['💧','藍色藥水',S.mpot],['⛓️','黑鐵',S.ore]])if(q)add(cell(`${ic}<small>${q}</small>`,'#776',n,()=>info(`${n} × ${q}`)));
   for(const k in MAT2)if(S.mat[k])add(cell(`${MAT2[k][1]}<small>${S.mat[k]}</small>`,'#776',MAT2[k][0],()=>info(`${MAT2[k][0]} × ${S.mat[k]}<br><small>${MAT2[k][2]}</small>`)));
-  for(const k in USE)if(S.use[k])add(cell(`${USE[k][1]}<small>${S.use[k]}</small>`,'#776',USE[k][0],()=>info(`${USE[k][0]}：${USE[k][4]}`,[['使用',()=>{use(k);bag();$('#note').textContent=msg}]])))}
+  for(const k in USE)if(S.use[k])add(cell(`${USE[k][1]}<small>${S.use[k]}</small>`,'#776',USE[k][0],()=>info(`${USE[k][0]}：${USE[k][4]}`,k=='box'?[['開 1 個',()=>openBoxes(1)],['開 10 個',()=>openBoxes(10)],['全部開啟',()=>openBoxes(999)]]:[['使用',()=>{use(k);bag();$('#note').textContent=msg}]])))}
  S.bag.forEach(it=>{const c={w:'w',n:'acc',r:'acc'}[it.t]||'def';if(tab!='all'&&tab!=c&&tab!=it.t)return;const b=cell(`${SLOT[it.t][1]}<small>${it.e?'+'+it.e:it.lv+'級'}</small>`,RAR[it.r][1],it.n,()=>showBag(it));b.ondblclick=()=>done(wear(S.bag.indexOf(it)));if(it==pick)b.classList.add('on');add(b)});
  while(used++<40)add(cell('','#3a3020','空格',null));
  if(pick&&S.bag.includes(pick))showBag(pick);else info('<small>點一下看內容；點兩下直接裝上或卸下</small>');$('#live').dataset&&($('#live').dataset.n=S.bag.length);portrait()}
@@ -196,7 +199,7 @@ function enter(m,d=-1){if(DUN[d]?.xp){K('xm','靈光精魄',S.lv,'ghost','#ffe27
 const SK=[{k:'q',n:'重斬',lv:2,cd:4,mp:10},{k:'w',n:'聖光治癒',lv:4,cd:10,mp:25},{k:'e',n:'龍焰波',lv:6,cd:8,mp:30},{k:'r',n:'藥水',lv:1,cd:2,mp:0},{k:'t',n:'奧義',lv:40,cd:20,mp:60},{k:'d',n:'魔力藥水',lv:1,cd:2,mp:0}];
 let VW=960,VH=600;function fit(){const tall=innerWidth<innerHeight&&innerWidth<700;VW=tall?540:960;VH=tall?780:600;if(cv.width!=VW){cv.width=VW;cv.height=VH}}fit();addEventListener('resize',fit);
 const iso=(x,y)=>[x-y-cam.x+VW/2,(x+y)/2-cam.y+VH/2];
-function open(title,html,acts){ui.className='';paused=!/^(背包與裝備|遊戲大全|任務日誌|批量賣出)$/.test(title);hold=false;ui.style.display='grid';ui.innerHTML=`<div class="box"><h2>${title}</h2>${html}<div id="a"></div></div>`;
+function open(title,html,acts){ui.className='';paused=!/^(背包與裝備|遊戲大全|任務日誌|批量賣出|開箱結果|活動列表)$/.test(title);hold=false;ui.style.display='grid';ui.innerHTML=`<div class="box"><h2>${title}</h2>${html}<div id="a"></div></div>`;
  for(const[t,f]of acts){const b=document.createElement('button');b.innerHTML=t;b.onclick=f;$('#a').append(b)}}
 const close=()=>{paused=false;ui.style.display='none';save()};
 function naming(){open('為角色取名',`<p>最多 10 個字</p><input id="nm" maxlength="10" value="${S.name||''}"><p id="er"></p>`,[['確定',()=>{const v=$('#nm').value.replace(/[<>&"'`]/g,'').trim();if(!v)return $('#er').textContent='請輸入名稱';S.name=v;save();close();say(`歡迎，${v}`)}],...(S.name?[['取消',close]]:[])])}
@@ -256,13 +259,13 @@ function hurt(m,d){if(m.dead)return;const cr=R()<P.crit;d=Math.round(d*(KIND[m.k
  for(let i=6;i--;)fx.push({x:m.x,y:m.y,c:'#c4362c',vx:R()*160-80,vy:R()*160-80,l:.4});
  if(m.hp>0)return;const k=KIND[m.k],boss=k[10],lv=k[9],inD=dun>=0;m.dead=inD?1e9:12;
  for(const q of[...MAIN,...DAILY])if(q[2]==m.k&&S.q[q[0]]!=null)S.q[q[0]]=Math.min(q[3],S.q[q[0]]+1);
- if(inD&&zone().xp){const v=Math.round(k[5]*1.5);pend.xp+=v;gain(v);save();const pp=pet();if(pp)petxp(pp,k[5]/2|0);return}
+ if(inD&&zone().xp){const v=Math.round(k[5]*1.5);pend.xp+=v;evAdd(v);gain(v);save();const pp=pet();if(pp)petxp(pp,k[5]/2|0);return}
  const w=inD?pend:{xp:0,gold:0,ore:0,mat:{},items:[]};w.xp+=k[5];w.gold+=Math.round(1+lv*.2)*(boss?10:1);const M=(k,n,p)=>{if(R()<p)w.mat[k]=(w.mat[k]||0)+n};if(boss){M('crystal',3,1);M('b1',1,.4);if(lv>=30){M('scale',1+(R()*3|0),1);M('b2',1,.25)}if(lv>=60)M('dust',1+(R()*2|0),1);if(lv>=70)M('b3',1,.15);if(lv>=100)M('core',1,.3)}else if(lv>=10)M('crystal',1,.08);if(R()<(boss?1:.2))w.ore+=boss?5:1;
  const il=Math.max(1,Math.min(lv,S.lv+5)),ts=Object.keys(SLOT),r=R();
  
  if(boss)w.items.push(gear('boss'+Math.min(5,dun/3|0),il,DV(dun)),gear('boss'+Math.min(5,dun/3|0),il,fv(lv)));else if(r<.07)w.items.push(gear('field',il,fv(lv)));
  const pp=pet();if(pp){petxp(pp,k[5]/2|0);if(pp.k=='slime')w.gold+=Math.round((8+lv*3)*.1*(pp.r+1))}if(boss&&R()<.15)S.use.egg=(S.use.egg||0)+1;if(P.buf.wise>0)w.xp+=(k[5]*.5|0);w.gold=Math.round(w.gold*(1+bonus(0)/100));if(!inD)reward(w);if(m.k=='dragon')S.win++;save()}
-function reward(w){for(const k in w.mat)S.mat[k]=(S.mat[k]||0)+w.mat[k];S.gold+=w.gold;S.ore+=w.ore;w.items.forEach(give);gain(w.xp)}
+function reward(w){evAdd(w.xp);for(const k in w.mat)S.mat[k]=(S.mat[k]||0)+w.mat[k];S.gold+=w.gold;S.ore+=w.ore;w.items.forEach(give);gain(w.xp)}
 function clear(){const w=pend,i=dun;reward(DUN[i]?.xp?{...w,xp:0}:w);save();open('副本通關',`<p>經驗 ${w.xp}　金幣 ${w.gold}　黑鐵 ${w.ore} ${Object.entries(w.mat).map(([k,n])=>mname(k)+'×'+n).join(' ')}</p><p>${w.items.map(it=>`<b style="color:${RAR[it.r][1]}">${it.n}</b>`).join('、')}</p>`,[...(left(i)>0?[[`再刷一次（剩 ${left(i)} 次）`,()=>enter(0,i)]]:[]),['回村',()=>enter(0)]])}
 function cast(s){if(paused)return;if(S.lv<s.lv)return say(`${s.lv} 級解鎖`);if(P.cd[s.k]>0)return;if(P.mp<s.mp)return say('魔力不足');
  if(s.k=='r'){if(!S.pot)return say('藥水用完了');S.pot--;P.hp=Math.min(P.max,P.hp+P.max*.3)}if(s.k=='d'){if(!S.mpot)return say('魔力藥水用完了');S.mpot--;P.mp=Math.min(P.mm,P.mp+P.mm*.3)}
@@ -356,7 +359,25 @@ function wings(x,y,it=S.eq.c){if(!it)return;const v=it.v||0,c=RAR[it.r][1],z=.8+
  else if(v==6){const p=[4,-2,18,-26,32,-16,46,-30,40,0,28,10,16,4,4,8];poly('#1a2a6a99',...p);line(c,1.5,...p);for(let i=2;i<14;i+=2)el(p[i],p[i+1],3,3,'#fff')}
  else for(let k=0;k<(v==7?3:1);k++){g.save();g.rotate((v==7?k*.55-.5:0));for(let i=0;i<5;i++)P2(i%2?'#e8f0ff':v==7?'#fff':c,4,i*3-3,22+i,-24+i*5,44-i*6,-22+i*10,20-i*2,i*6,5,i*4+2);line(v==7?'#ffd860':c,2,4,-3,22,-24+fl,44,-22+fl);g.restore()}
  g.restore()});g.restore()}
-$('#ev').onclick=()=>{if(S&&!paused)open('活動列表','<p>目前沒有活動，敬請期待</p>',[['關閉',close]])};
+// 活動時間固定用台灣時間，所有玩家相同
+const EV_ID='dragon1',EV_START=Date.parse('2027-01-02T19:00:00+08:00'),EV_END=EV_START+36*36e5,EV_CLAIM=EV_END+864e5,EV_NEXT=Date.parse('2027-01-04T19:00:00+08:00');
+const evs=()=>{if(S.ev?.id!=EV_ID)S.ev={id:EV_ID,pts:0,got:[]};return S.ev};
+// 掛機補算時，用那一刻的實際時間判斷是否在活動期間
+function evAdd(xp){const at=Date.now()-debt*1000;if(at>=EV_START&&at<EV_END)evs().pts+=xp/(10+6*S.lv)}
+const rgear=(r,t=rslot())=>item(t,r,S.lv,R()*8|0),feedKey=()=>S.lv>=150?'feed5':S.lv>=110?'feed4':S.lv>=80?'feed3':S.lv>=50?'feed2':'feed',addUse=(k,n)=>S.use[k]=(S.use[k]||0)+n,addMat=(k,n)=>S.mat[k]=(S.mat[k]||0)+n;
+// 需要點數、獎勵說明、背包空位、發獎
+const EVR=[[600,'紅色、藍色藥水各 50',0,()=>{S.pot+=50;S.mpot+=50}],[2000,'金幣 1000、黑鐵 15',0,()=>{S.gold+=1000;S.ore+=15}],[4500,'裝備寶箱×3（當前等級，最高史詩）',3,()=>[0,0,0].map(()=>rgear(Math.min(3,roll('box'))))],[8000,'當前等級的寵物飼料×3',0,()=>addUse(feedKey(),3)],[12500,'中階祝福石×5、魔晶×20',0,()=>{addMat('b2',5);addMat('crystal',20)}],[17000,'龍鱗×10、星辰砂×5',0,()=>{addMat('scale',10);addMat('dust',5)}],[21000,'神話機率裝備寶箱（史詩75%／傳說19%／神話6%）',1,()=>{const x=R();return[rgear(x<.75?3:x<.94?4:5)]}],[25000,'🏆 傳說翅膀寶箱（當前等級）',1,()=>[rgear(4,'c')]]];
+const evReady=()=>EVR.filter(([need,,],i)=>evs().pts>=need&&!evs().got.includes(i)&&Date.now()<EV_CLAIM).length;
+const left36=ms=>{const s=Math.max(0,ms/1000|0);return`${s/3600|0} 小時 ${(s%3600)/60|0} 分 ${s%60} 秒`};
+const evText=()=>{const n=Date.now();return(n<EV_START?`距離開始：${left36(EV_START-n)}`:n<EV_END?`進行中，剩 ${left36(EV_END-n)}`:n<EV_CLAIM?`活動已結束，領獎剩 ${left36(EV_CLAIM-n)}`:'活動已結束')+`<br>試煉點 <b>${Math.floor(evs().pts)}</b> ／ 25000`};
+function claim(i){const[need,name,slots,f]=EVR[i],e=evs();if(e.pts<need||e.got.includes(i)||Date.now()>=EV_CLAIM)return events();if(BAG-S.bag.length<slots){events();return $('#note').textContent=`背包至少要空 ${slots} 格`}
+ e.got.push(i);const out=f();let msg2=name;if(slots){S.bag.push(...out);msg2=out.map(it=>`<b style="color:${RAR[it.r][1]}">${RAR[it.r][0]} ${it.n}</b>（${it.lv}級）`).join('<br>')}stats();save();events();$('#note').innerHTML=`獲得：<br>${msg2}`}
+function events(){const top=ui.firstChild?.scrollTop||0,n=Date.now();
+ open('活動列表',`<h3 style="margin:4px">龍神試煉</h3><p>1/2（六）19:00 ～ 1/4（一）07:00（台灣時間）<br>獎勵保留到 1/5（二）07:00</p><p id="evt">${evText()}</p><p id="note" style="color:#8fff8f"></p><div id="evl"></div><p><small>打怪得到的經驗才計點，約打 1 隻同級怪得 1 點；副本通關與經驗秘境也算，任務不算。每個獎勵每個帳號領一次。</small></p><hr><h3 style="margin:4px">📢 活動預告｜👹 世界首領討伐</h3><p>1/4（一）晚上 7:00（台灣時間）<br><small>依照你對世界首領造成的傷害給予獎勵。${n<EV_NEXT?'詳細內容與獎勵即將公布':'即將公開，請留意遊戲更新'}</small></p>`,[['關閉',close]]);
+ EVR.forEach(([need,name],i)=>{const got=evs().got.includes(i),ok=evs().pts>=need&&!got&&n<EV_CLAIM,b=document.createElement('button');b.style.cssText=`display:block;width:100%;margin:3px 0;opacity:${ok?1:.55}`;b.innerHTML=`${need} 點｜${name}<br><small>${got?'✅ 已領取':ok?'👉 點我領取':'未達成'}</small>`;b.onclick=()=>ok&&claim(i);$('#evl').append(b)});
+ $('#evt').dataset.n=evReady();if(ui.firstChild)ui.firstChild.scrollTop=top}
+function evLive(){if(!S)return;const n=Date.now(),b=$('#ev'),t=evReady()?'🎁 可領獎':n>=EV_START&&n<EV_END?'🎉 活動中':'🎉 活動';if(b.textContent!=t)b.textContent=t;const e=$('#evt');if(e){e.innerHTML=evText();if(+e.dataset.n!=evReady())events()}}
+$('#ev').onclick=()=>{if(S&&!paused)events()};
 function walk(a,t,v,dt){const d=D(a,t)||1,s=Math.min(d,v*dt);a.face=(t.x-t.y)>(a.x-a.y)?1:-1;a.x+=(t.x-a.x)/d*s;a.y+=(t.y-a.y)/d*s;a.moving=1}
 function update(dt){T+=dt;mt-=dt;for(const p of fx){p.l-=dt;if(p.vx){p.x+=p.vx*dt;p.y+=p.vy*dt}}fx=fx.filter(p=>p.l>0);if(paused)return;
  for(const k in P.cd)P.cd[k]-=dt;P.atk-=dt;petAI(dt);P.swing-=dt;P.moving=0;const safe=dun<0&&map==0||P.x<320&&P.y<320;if(auto&&(map>0||dun>=0))autoplay();
@@ -414,6 +435,6 @@ let stamp=Date.now(),debt=0;
 function tick(){const now=Date.now(),t=(now-stamp)/1000;stamp=now;if(!auto||paused){debt=0;return update(Math.min(.033,t))}
  debt=Math.min(14400,debt+t);for(let i=0;debt>.001&&i<6000;i++){const d=Math.min(.05,debt);update(d);debt-=d;if(paused||!auto)debt=0}}
 setInterval(()=>{if(document.hidden)tick()},1000);
-function loop(){tick();draw();if(S)for(const s of SK){const c=P.cd[s.k],t=S.lv<s.lv?`🔒 ${s.lv}級`:c>0?c.toFixed(1):s.k=='r'?`紅水 ${S.pot}`:s.k=='d'?`藍水 ${S.mpot}`:`${s.k.toUpperCase()} ${s.n}`;if(s.b.textContent!=t)s.b.textContent=t}portrait();const L=$('#live');if(L&&S&&L.dataset.n!=null&&+L.dataset.n!=S.bag.length)bag();else if(L&&S)L.textContent=(auto&&(map>0||dun>=0)?'⚔ 自動刷怪中':'目前沒有在自動刷怪（到野外按 F 開啟）')+`｜經驗 ${S.xp}｜金幣 ${S.gold}｜裝備 ${S.bag.length}件`;requestAnimationFrame(loop)}
+function loop(){tick();draw();if(S)for(const s of SK){const c=P.cd[s.k],t=S.lv<s.lv?`🔒 ${s.lv}級`:c>0?c.toFixed(1):s.k=='r'?`紅水 ${S.pot}`:s.k=='d'?`藍水 ${S.mpot}`:`${s.k.toUpperCase()} ${s.n}`;if(s.b.textContent!=t)s.b.textContent=t}portrait();evLive();const L=$('#live');if(L&&S&&L.dataset.n!=null&&+L.dataset.n!=S.bag.length)bag();else if(L&&S)L.textContent=(auto&&(map>0||dun>=0)?'⚔ 自動刷怪中':'目前沒有在自動刷怪（到野外按 F 開啟）')+`｜經驗 ${S.xp}｜金幣 ${S.gold}｜裝備 ${S.bag.length}件`;requestAnimationFrame(loop)}
 setInterval(save,5000);login();requestAnimationFrame(loop);
 </script></body></html>
